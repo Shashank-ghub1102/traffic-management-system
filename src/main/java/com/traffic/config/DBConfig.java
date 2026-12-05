@@ -5,50 +5,48 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 /**
- * Singleton JDBC connection manager for MySQL.
- *
- * CONFIGURE YOUR MySQL credentials in the constants below before running.
+ * Creates JDBC connections using environment-based configuration.
+ * Never commit database credentials. Set DB_PASSWORD locally.
  */
-public class DBConfig {
+public final class DBConfig {
+    private DBConfig() {}
 
-    // ── Configure these to match your MySQL installation ──────────
-    private static final String HOST     = "localhost";
-    private static final String PORT     = "3306";
-    private static final String DATABASE = "smart_traffic";
-    private static final String USER     = "root";
-    private static final String PASSWORD = "***REMOVED***";       // change if needed
-    // ─────────────────────────────────────────────────────────────
-
-    private static final String URL =
-            "jdbc:mysql://" + HOST + ":" + PORT + "/" + DATABASE
-            + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-
-    static {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-        } catch (ClassNotFoundException e) {
-            System.err.println("[DBConfig] MySQL JDBC driver not found: " + e.getMessage());
-        }
+    private static String env(String key, String fallback) {
+        String value = System.getenv(key);
+        return value == null || value.isBlank() ? fallback : value;
     }
 
     /**
-     * Returns a new JDBC connection to the smart_traffic database.
-     *
-     * @return Connection
-     * @throws SQLException on failure
+     * Required: DB_PASSWORD
+     * Optional: DB_HOST (localhost), DB_PORT (3306),
+     * DB_NAME (smart_traffic), DB_USER (root).
      */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        String password = System.getenv("DB_PASSWORD");
+        if (password == null || password.isBlank()) {
+            throw new SQLException(
+                    "DB_PASSWORD is not set. Configure the MySQL password "
+                    + "as an environment variable before starting the application."
+            );
+        }
+
+        String host = env("DB_HOST", "localhost");
+        String port = env("DB_PORT", "3306");
+        String database = env("DB_NAME", "smart_traffic");
+        String user = env("DB_USER", "root");
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + database
+                + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+
+        return DriverManager.getConnection(url, user, password);
     }
 
-    /**
-     * Tests connectivity and prints a status message. Called on app startup.
-     */
+    /** Tests database connectivity without printing credentials. */
     public static boolean testConnection() {
-        try (Connection conn = getConnection()) {
-            return conn != null && !conn.isClosed();
-        } catch (SQLException e) {
-            System.err.println("[DBConfig] Connection test FAILED: " + e.getMessage());
+        try (Connection connection = getConnection()) {
+            return connection != null && !connection.isClosed();
+        } catch (SQLException exception) {
+            System.err.println("[DBConfig] MySQL connection unavailable: "
+                    + exception.getMessage());
             return false;
         }
     }
