@@ -1,0 +1,5 @@
+# Created at 2026-11-16T19:30:31.592
+Boot Manifest-JAR contains absolute paths in classpath 'D:\SHASHANK COLLEGE\CODING PROJECTS\aoop project\SmartTrafficSystemV2_OSM_final\SmartTrafficSystemV2\target\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+
